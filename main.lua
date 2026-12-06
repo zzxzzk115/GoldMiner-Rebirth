@@ -226,7 +226,7 @@ end
 function love.keypressed(key)
     gamepad.active = false
     -- Quit game
-    if key == 'escape' and not (Gamestate.current() == menu and menu.choosingLanguage) then
+    if key == 'escape' and Gamestate.current() ~= coop and not (Gamestate.current() == menu and menu.choosingLanguage) then
         love.event.quit()
     end
 end

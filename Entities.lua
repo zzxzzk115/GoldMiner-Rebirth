@@ -1,3 +1,5 @@
+local hookRadius = 6
+
 entityConfig = {
     ['MiniGold'] = {
         ['type'] = 'Basic',
@@ -55,12 +57,12 @@ entityConfig = {
         ['randomBonusRatioMin'] = 1,
         ['randomBonusRatioMax'] = 16,
         ['extraEffectChances'] = 0.2,
-        extraEffect = function() 
+        extraEffect = function(miner)
             if math.random(100) <= 20 then
-                player:addDynamite()
+                miner:addDynamite()
             else
-                player.strength = math.min(6, player.strength * 1.5 + 1)
-                game.isShowStrength = true
+                miner.strength = math.min(6, miner.strength * 1.5 + 1)
+                if miner == player then game.isShowStrength = true end
             end
         end,
     },
@@ -148,7 +150,8 @@ function Player:reachGoal()
     return self.money >= self.goal
 end
 
-function Player:tryUseDynamite()
+function Player:tryUseDynamite(activeHook)
+    local hook = activeHook or _G.hook
     if self.dynamiteCount > 0 then
         -- If grabed nothing or hook is stop moving then return
         if hook.grabedEntity == nil or hook.isStopMoving then
@@ -209,13 +212,15 @@ end
 
 Hook = Class{}
 
-function Hook:init()
+function Hook:init(miner, x)
+    self.miner = miner or player
+    x = x or 158
     self.length = 0
     self.angle = HOOK_MAX_ANGLE
-    self.originPos = vector(158, 30)
-    self.destPos = vector(158, 30)
-    self.collisionCircleCenterPos = vector(158, 43)
-    self.collisionCircleRadius = 6
+    self.originPos = vector(x, 30)
+    self.destPos = vector(x, 30)
+    self.collisionCircleCenterPos = vector(x, 43)
+    self.collisionCircleRadius = hookRadius
     self.dir = vector(0, 1):rotated(degrees2radians(self.angle))
     self.rotateRight = true
     self.isGrabing = false
@@ -238,8 +243,8 @@ function Hook:reset()
     self.angle = HOOK_MAX_ANGLE
     self.length = 0
     sounds['HookReset']:play()
-    hook.currentAnimation = hookIdleAnimation
-    player.currentAnimation = playerIdleAnimation
+    self.currentAnimation = hookIdleAnimation
+    self.miner.currentAnimation = playerIdleAnimation
 end
 
 function Hook:update(dt)
@@ -271,7 +276,7 @@ function Hook:update(dt)
         -- Grab start
         if not self.isBacking then
             self.length = self.length + dt * HOOK_GRAB_SPEED
-            player.currentAnimation = playerGrabAnimation
+            self.miner.currentAnimation = playerGrabAnimation
         end
         
         -- Grab end
@@ -283,13 +288,13 @@ function Hook:update(dt)
         -- Hook return
         if self.isBacking then
             if self.grabedEntity ~= nil then
-                self.length = self.length - dt * HOOK_GRAB_SPEED * player.strength / self.grabedEntity.mass
+                self.length = self.length - dt * HOOK_GRAB_SPEED * self.miner.strength / self.grabedEntity.mass
             else
                 self.length = self.length - dt * HOOK_GRAB_SPEED
             end
             sounds['GrabBack']:play()
-            if not player.isUsingDynamite then
-                player.currentAnimation = playerGrabBackAnimation
+            if not self.miner.isUsingDynamite then
+                self.miner.currentAnimation = playerGrabBackAnimation
             end
         end
     end
@@ -301,16 +306,16 @@ function Hook:update(dt)
                 -- If entity has extra effect
                 local extraEffectChancesRandomValue = math.random(100) / 100
                 if self.grabedEntity.extraEffectChances ~= nil and self.grabedEntity.extraEffectChances >= extraEffectChancesRandomValue then
-                    self.grabedEntity.extraEffect()
+                    self.grabedEntity.extraEffect(self.miner)
                     sounds['High']:play()
                 else
                     self.grabedEntity.extraEffectChances = nil
                     -- Add bonus
-                    player.money = player.money + self.grabedEntity.bonus
+                    self.miner.money = self.miner.money + self.grabedEntity.bonus
                     -- Play sound and set show bonus
                     sounds['Money']:play()
-                    player.currentBonus = self.grabedEntity.bonus
-                    game.isShowBonus = true
+                    self.miner.currentBonus = self.grabedEntity.bonus
+                    if self.miner == player then game.isShowBonus = true end
                     self.isShowBonus = true
                 end
                 
@@ -318,7 +323,7 @@ function Hook:update(dt)
                 self.isStopMoving = true
                 -- Stop grabing
                 self.isGrabing = false;
-                player.currentAnimation = playerIdleAnimation
+                self.miner.currentAnimation = playerIdleAnimation
             end
             -- Add bonus timer
             self.bonusTimer = self.bonusTimer - dt
@@ -326,7 +331,7 @@ function Hook:update(dt)
             if self.bonusTimer <= 0 then
                 -- Add bonus 4 View
                 if self.grabedEntity.extraEffectChances == nil then
-                    player.money4View = player.money4View + self.grabedEntity.bonus
+                    self.miner.money4View = self.miner.money4View + self.grabedEntity.bonus
                 end
                 -- Set not active
                 self.grabedEntity.isActive = false
@@ -434,24 +439,24 @@ function BasicMapObject:setup(type, pos)
     self.isGrabedByHook = false
     self.collisionCircleCenterPos = self.pos + vector(self.width / 2, self.height / 2)
     self.collisionCircleRadius = (self.width / 2 + self.height / 2) / 2
-    self.isTinyObject = self.collisionCircleRadius < hook.collisionCircleRadius
+    self.isTinyObject = self.collisionCircleRadius < hookRadius
 end
 
-function BasicMapObject:tryTakeEffect()
+function BasicMapObject:tryTakeEffect(miner)
     if self.type == 'BigGold' then
         self.fx.isActive = true
     end 
 
-    if player.hasStrengthDrink then
+    if miner.hasStrengthDrink then
         self.mass = self.mass / 1.5
     end
-    if player.hasLuckyClover and self.type == 'QuestionBag' then
+    if miner.hasLuckyClover and self.type == 'QuestionBag' then
         self.extraEffectChances = self.extraEffectChances * 2
     end
-    if player.hasRockCollectorsBook and (self.type == 'MiniRock' or self.type == 'NormalRock' or self.type == 'BigRock') then
+    if miner.hasRockCollectorsBook and (self.type == 'MiniRock' or self.type == 'NormalRock' or self.type == 'BigRock') then
             self.bonus = self.bonus * 3
     end
-    if player.hasGemPolish then
+    if miner.hasGemPolish then
         if self.type == 'Diamond' then
             self.bonus = self.bonus * 1.5
         elseif self.type == 'MoleWithDiamond' then
@@ -461,10 +466,42 @@ function BasicMapObject:tryTakeEffect()
 end
 
 function BasicMapObject:destroyByExplosive()
+    if self.heldBy and self.heldBy.grabedEntity == self and not self.heldBy.isStopMoving then
+        self.heldBy.grabedEntity = nil
+        self.heldBy.currentAnimation = hookIdleAnimation
+    end
     self.isActive = false
 end
 
-function BasicMapObject:update(dt)
+function BasicMapObject:checkHooks(hooks)
+    if self.heldBy then return end
+    if hooks then
+        for _, candidate in ipairs(hooks) do
+            if candidate.isGrabing and self:tryGrab(candidate) then return end
+        end
+    else
+        self:tryGrab(hook)
+    end
+end
+
+function BasicMapObject:tryGrab(candidate)
+    if candidate.isBacking or candidate.grabedEntity then return false end
+    if not checkCircleCollision(self.collisionCircleCenterPos, candidate.collisionCircleCenterPos,
+        self.collisionCircleRadius, candidate.collisionCircleRadius) then return false end
+    self:tryTakeEffect(candidate.miner)
+    self.heldBy = candidate
+    self.isGrabedByHook = true
+    candidate.grabedEntity = self
+    if self.destroyedType then
+        self.isExplode = true
+        self.isTinyObject = entityConfig[self.type].isDestroyedTiny
+    end
+    candidate.currentAnimation = self.isTinyObject and hookGrabMiniAnimation or hookGrabNormalAnimation
+    sounds[self.bonusType]:play()
+    return true
+end
+
+function BasicMapObject:update(dt, hooks)
     if not self.isActive then
         return
     end
@@ -475,27 +512,11 @@ function BasicMapObject:update(dt)
 
     -- Update collision circle pos
     if self.isGrabedByHook then
-        self.pos = hook.collisionCircleCenterPos
+        self.pos = self.heldBy.collisionCircleCenterPos
     end
     self.collisionCircleCenterPos = self.pos + vector(self.width / 2, self.height / 2)
 
-    -- Collision detect
-    if checkCircleCollision(self.collisionCircleCenterPos,
-        hook.collisionCircleCenterPos,
-        self.collisionCircleRadius,
-        hook.collisionCircleRadius) then
-            if hook.grabedEntity == nil and not hook.isBacking then
-                self:tryTakeEffect()
-                self.isGrabedByHook = true
-                hook.grabedEntity = self
-                sounds[self.bonusType]:play()
-                if self.isTinyObject then
-                    hook.currentAnimation = hookGrabMiniAnimation
-                else
-                    hook.currentAnimation = hookGrabNormalAnimation
-                end
-            end
-    end
+    self:checkHooks(hooks)
 end
 
 function BasicMapObject:render()
@@ -539,7 +560,7 @@ function RandomEffectMapObject:init(type, pos)
     self.height = sprites[self.type]:getHeight()
     self.collisionCircleCenterPos = self.pos + vector(self.width / 2, self.height / 2)
     self.collisionCircleRadius = (self.width / 2 + self.height / 2) / 2
-    self.isTinyObject = self.collisionCircleRadius < hook.collisionCircleRadius
+    self.isTinyObject = self.collisionCircleRadius < hookRadius
     self.extraEffectChances = entityConfig[self.type].extraEffectChances
     self.extraEffect = entityConfig[self.type].extraEffect
 end
@@ -569,7 +590,7 @@ function MoveAroundMapObject:init(type, pos, dir)
     self.destPos = vector(self.pos.x + self.dirVec.x * self.moveRange, self.pos.y)
 end
 
-function MoveAroundMapObject:update(dt)
+function MoveAroundMapObject:update(dt, hooks)
     if not self.isActive then
         return
     end
@@ -579,27 +600,11 @@ function MoveAroundMapObject:update(dt)
     -- Update animation and collision circle pos
     if self.isGrabedByHook then
         self.currentAnimation = self.moveAnimation
-        self.pos = hook.collisionCircleCenterPos
+        self.pos = self.heldBy.collisionCircleCenterPos
     end
     self.collisionCircleCenterPos = self.pos
 
-    -- Collision detect
-    if checkCircleCollision(self.collisionCircleCenterPos,
-        hook.collisionCircleCenterPos,
-        self.collisionCircleRadius,
-        hook.collisionCircleRadius) then
-            if hook.grabedEntity == nil and not hook.isBacking then
-                self:tryTakeEffect()
-                self.isGrabedByHook = true
-                hook.grabedEntity = self
-                sounds[self.bonusType]:play()
-                if self.isTinyObject then
-                    hook.currentAnimation = hookGrabMiniAnimation
-                else
-                    hook.currentAnimation = hookGrabNormalAnimation
-                end
-            end
-    end
+    self:checkHooks(hooks)
 
     if not self.isMove then
         self.currentAnimation = self.idleAnimation
@@ -657,7 +662,7 @@ function ExplosiveMapObject:destroyByExplosive()
     self.isExplode = true
 end
 
-function ExplosiveMapObject:update(dt)
+function ExplosiveMapObject:update(dt, hooks, entities)
     if not self.isActive then
         return
     end
@@ -667,29 +672,11 @@ function ExplosiveMapObject:update(dt)
 
     -- Update collision circle pos
     if self.isGrabedByHook then
-        self.pos = hook.collisionCircleCenterPos
+        self.pos = self.heldBy.collisionCircleCenterPos
     end
     self.collisionCircleCenterPos = self.pos + vector(self.width / 2, self.height / 2)
 
-    -- Collision detect
-    if checkCircleCollision(self.collisionCircleCenterPos,
-        hook.collisionCircleCenterPos,
-        self.collisionCircleRadius,
-        hook.collisionCircleRadius) then
-            if hook.grabedEntity == nil and not hook.isBacking then
-                self:tryTakeEffect()
-                self.isExplode = true
-                self.isTinyObject = entityConfig[self.type].isDestroyedTiny
-                self.isGrabedByHook = true
-                hook.grabedEntity = self
-                sounds[self.bonusType]:play()
-                if self.isTinyObject then
-                    hook.currentAnimation = hookGrabMiniAnimation
-                else
-                    hook.currentAnimation = hookGrabNormalAnimation
-                end
-            end
-    end
+    self:checkHooks(hooks)
 
     if self.isExplode then
         -- Set FX Active
@@ -699,7 +686,7 @@ function ExplosiveMapObject:update(dt)
         sounds['Explosive']:play()
 
         -- Explode with range...
-        for entityIndex, entity in ipairs(game.entities) do
+        for entityIndex, entity in ipairs(entities or game.entities) do
             if entity ~= self then
                 if checkCircleCollision(self.biggerExplosiveFX.pos,
                     entity.collisionCircleCenterPos,

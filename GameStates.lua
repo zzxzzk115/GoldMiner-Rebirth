@@ -13,6 +13,10 @@ game = {}
 gameOver = {}
 
 local menuEntries = {'menu_start', 'menu_score', 'menu_language'}
+if love.system.getOS() ~= 'Web' then
+    coop = require 'coop.lobby'
+    table.insert(menuEntries, 'menu_coop')
+end
 local padMenuKeys = {dpup = 'up', dpdown = 'down', a = 'return', b = 'return', start = 'return', back = 'escape'}
 
 local function controlText(key)
@@ -51,7 +55,7 @@ end
 function menu:closeLanguageList()
     self.choosingLanguage = false
     self.saveError = false
-    self.selection = #menuEntries
+    self.selection = 3
 end
 
 function menu:confirm()
@@ -67,6 +71,8 @@ function menu:confirm()
         for index, language in ipairs(i18n.languages) do
             if language == i18n.current then self.selection = index end
         end
+    elseif menuEntries[self.selection] == 'menu_coop' then
+        Gamestate.switch(coop)
     elseif menuEntries[self.selection] == 'menu_score' then
         Gamestate.switch(showHighScore)
     else
@@ -93,8 +99,8 @@ end
 function menu:draw()
     push:start()
     love.graphics.draw(backgrounds['Menu'])
-    local firstRow = math.max(1, self.selection - 2)
-    for index = firstRow, math.min(firstRow + 2, self:rowCount()) do
+    local top = self:rowCount() == 4 and 131 or 150
+    for index = 1, self:rowCount() do
         local label
         if self.choosingLanguage then
             local language = i18n.languages[index]
@@ -102,7 +108,7 @@ function menu:draw()
         else
             label = L(menuEntries[index])
         end
-        local y = 150 + (index - firstRow) * 20
+        local y = top + (index - 1) * 20
         love.graphics.draw(love.graphics.newText(uiFont, {COLOR_YELLOW, label}), 30, y)
         if index == self.selection then love.graphics.draw(sprites['MenuArrow'], 5, y + 2) end
     end

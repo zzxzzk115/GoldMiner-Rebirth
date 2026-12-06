@@ -27,6 +27,12 @@ To add a language, add its ID to `i18n.languages`, supply its native name and st
 | Exit the current level when you reach the goal or Confirm shopping | Select button              | Space          |
 | Select the shop item                                         | D-pad Left and Right       | Left and Right |
 
+## Two-player LAN co-op
+
+Run the same native build on both devices and connect them to the same local network. In **LAN Co-op**, one player selects **Create Room**. The other selects **Find Rooms** and confirms the host's address in the list. The round starts as soon as the second miner joins. If broadcast discovery is blocked, select **Join by IP** and enter the host's local IPv4 address. Discovery uses UDP 38450 and gameplay uses UDP 38451. The host runs the game for both players.
+
+Each player controls one hook with the usual drop and dynamite buttons. The star marks your miner. Both players contribute to one cash total and one target. After reaching it, either player can finish early with Space or Select. The host confirms the next level or retries after a loss. Co-op proceeds directly from one mine to the next. Escape or the controller's Start button leaves an active round.
+
 ## Screenshots
 
 | Screen | English | 简体中文 |
