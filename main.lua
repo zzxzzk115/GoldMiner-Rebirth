@@ -1,3 +1,4 @@
+local i18n = require 'lang'
 Gamestate = require 'hump.gamestate'
 Class = require 'hump.class'
 vector = require 'hump.vector'
@@ -43,6 +44,7 @@ function love.load()
     uiFont = love.graphics.newFont('fonts/Kurland.ttf', 20)
     uiFontMini = love.graphics.newFont('fonts/Kurland.ttf', 10)
     gameFont = love.graphics.newFont('fonts/visitor1.ttf', 10)
+    i18n.load(uiFont, gameFont, infoFont, LANG)
     gameFontBig = love.graphics.newFont('fonts/Kurland.ttf', 16)
     love.graphics.setFont(infoFont)
 
@@ -222,8 +224,9 @@ function love.load()
 end
 
 function love.keypressed(key)
+    gamepad.active = false
     -- Quit game
-    if key == 'escape' then
+    if key == 'escape' and not (Gamestate.current() == menu and menu.choosingLanguage) then
         love.event.quit()
     end
 end
@@ -237,6 +240,7 @@ function love.joystickremoved(joystick)
 end
 
 function love.gamepadpressed(joystick, button)
+    gamepad.active = true
     if joystick == gamepad.joystick then
         if button == "guide" then
             love.event.quit()
