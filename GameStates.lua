@@ -88,9 +88,9 @@ function menu:draw()
     love.graphics.draw(backgrounds['Menu'])
 
     -- Draw menu text
-    local startGameText = love.graphics.newText(uiFont, {COLOR_YELLOW, 'Start Game'})
-    local highScoreText = love.graphics.newText(uiFont, {COLOR_YELLOW, 'High Score'})
-    local devInfoText = love.graphics.newText(infoFont, {COLOR_YELLOW, 'Made with LÖVE. Developed by Lazy_V.'})
+    local startGameText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('menu_start')})
+    local highScoreText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('menu_score')})
+    local devInfoText = love.graphics.newText(uiFontFor(infoFont), {COLOR_YELLOW, 'Made with LÖVE. Developed by Lazy_V.'})
     love.graphics.draw(startGameText, 30, 150)
     love.graphics.draw(highScoreText, 30, 170)
     love.graphics.draw(devInfoText, 75, 225)
@@ -122,7 +122,7 @@ function showHighScore:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
 
     -- Draw high score text
-    local highScoreText = love.graphics.newText(uiFont, {COLOR_YELLOW, 'High Score:', COLOR_GREEN, '\n\n$' .. persistentData.highScore, COLOR_YELLOW, ' at Level' .. persistentData.highLevel })
+    local highScoreText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('hs_title'), COLOR_GREEN, '\n\n$' .. persistentData.highScore, COLOR_YELLOW, L('hs_at_level') .. persistentData.highLevel })
     love.graphics.draw(highScoreText, 70, 100)
     push:finish()
 end
@@ -149,7 +149,7 @@ function showNewHighScore:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
     
     -- Draw high score text
-    local newHighScoreText = love.graphics.newText(uiFont, {COLOR_YELLOW, 'New High Score:', COLOR_GREEN, '\n\n$' .. persistentData.highScore, COLOR_YELLOW, ' at Level' .. persistentData.highLevel })
+    local newHighScoreText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('hs_new'), COLOR_GREEN, '\n\n$' .. persistentData.highScore, COLOR_YELLOW, L('hs_at_level') .. persistentData.highLevel })
     love.graphics.draw(newHighScoreText, 70, 100)
     push:finish()
 end
@@ -161,10 +161,10 @@ end
 function showNextGoal:enter()
     -- Set goal text
     if self.firstInit then 
-        self.goalTextContent = 'Your First Goal is'
+        self.goalTextContent = L('goal_first')
         self.firstInit = false
     else 
-        self.goalTextContent = 'Your Next Goal is'
+        self.goalTextContent = L('goal_next')
     end
 
     player:updateGoal()
@@ -191,8 +191,16 @@ function showNextGoal:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
 
     -- Draw next goal text
-    local nextGoalText = love.graphics.newText(uiFont, {COLOR_YELLOW, self.goalTextContent, COLOR_GREEN, '\n\n$' .. player.goal})
-    love.graphics.draw(nextGoalText, 70, 100)
+    local nextGoalText = love.graphics.newText(titleFontFor(uiFont), {COLOR_YELLOW, self.goalTextContent, COLOR_GREEN, L('goal_sep') .. '$' .. player.goal})
+    if LANG == 'zh' then
+        love.graphics.push()
+        love.graphics.translate(math.floor((VIRTUAL_WIDTH - nextGoalText:getWidth() * 2) / 2), 92)
+        love.graphics.scale(2, 2)
+        love.graphics.draw(nextGoalText, 0, 0)
+        love.graphics.pop()
+    else
+        love.graphics.draw(nextGoalText, 70, 100)
+    end
     push:finish()
 end
 
@@ -209,7 +217,7 @@ function showMadeGoal:enter()
     end
     player.realLevelStr = 'L' .. realLevel .. '_' .. math.random(1, 3)
     -- Init goal text
-    self.goalTextContent = 'You made it to\nthe next Level!'
+    self.goalTextContent = L('goal_made')
     -- Play goal bgm
     musics['MadeGoal']:play()
 end 
@@ -236,7 +244,7 @@ function showMadeGoal:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
 
     -- Draw made goal text
-    local madeGoalText = love.graphics.newText(uiFont, {COLOR_YELLOW, self.goalTextContent})
+    local madeGoalText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, self.goalTextContent})
     love.graphics.draw(madeGoalText, 90, 110)
     push:finish()
 end 
@@ -275,7 +283,7 @@ function shop:enter()
     self.shopkeeperAnimation = shopkeeperIdleAnimation
 
     -- Init dialogue text
-    self.defaultDialogueTextContent = 'Press Left and Right to select.\nPress A/Start to buy.\nPress Select when you are ready.'
+    self.defaultDialogueTextContent = L('shop_hint')
     self.dialogueTextContent = self.defaultDialogueTextContent
 
     -- Init finish shopping timer
@@ -310,7 +318,7 @@ function shop:keypressed(key)
                 table.remove(self.selectorInfo, self.selectorIndex)
                 self.selectorIndex = 1
             else
-                self.dialogueTextContent = "You don't seem to have any money\n:("
+                self.dialogueTextContent = L('shop_poor')
             end
         end
     elseif key == 'left' then
@@ -345,7 +353,7 @@ function shop.gamepadpressed(self, joystick, button)
                     table.remove(self.selectorInfo, self.selectorIndex)
                     self.selectorIndex = 1
                 else
-                    self.dialogueTextContent = "You don't seem to have any money\n:("
+                    self.dialogueTextContent = L('shop_poor')
                 end
             end
         elseif button == 'dpleft' then
@@ -365,10 +373,10 @@ function shop:update(dt)
 
     if self.isPlayerFinishShopping then
         if not self.isPlayerBought then
-            self.dialogueTextContent = '  :('
+            self.dialogueTextContent = L('shop_sad')
             self.shopkeeperAnimation = shopkeeperSadAnimation
         else
-            self.dialogueTextContent = 'Thank you for your patronage!\nGood luck!'
+            self.dialogueTextContent = L('shop_thanks')
         end
         -- Start timer
         self.finishShoppingTimer = self.finishShoppingTimer - dt
@@ -390,7 +398,7 @@ function shop:draw()
 
     -- Draw dialogue bubble and texts
     love.graphics.draw(sprites['DialogueBubble'], 25, 70)
-    local dialogueText = love.graphics.newText(gameFont, {COLOR_BLACK, self.dialogueTextContent})
+    local dialogueText = love.graphics.newText(uiFontFor(gameFont), {COLOR_BLACK, self.dialogueTextContent})
     love.graphics.draw(dialogueText, 30, 75)
 
     -- Draw Shopkeeper
@@ -402,7 +410,7 @@ function shop:draw()
     -- Draw shop items
     for itemIndex, item in ipairs(self.items) do 
         love.graphics.draw(sprites[item], propsConfig[item].pos.x, propsConfig[item].pos.y, 0, 1, 1, sprites[item]:getWidth() / 2, sprites[item]:getHeight())
-        local itemPriceText = love.graphics.newText(gameFont, {COLOR_GREEN, '$' .. propsConfig[item].price})
+        local itemPriceText = love.graphics.newText(uiFontFor(gameFont), {COLOR_GREEN, '$' .. propsConfig[item].price})
         love.graphics.draw(itemPriceText, tointeger(propsConfig[item].pos.x - sprites[item]:getWidth() / 2), propsConfig[item].pos.y + 3)
     end
 
@@ -410,7 +418,7 @@ function shop:draw()
     if self.selectorInfo[self.selectorIndex] ~= nil and not self.isPlayerFinishShopping then
         local prop = propsConfig[self.selectorInfo[self.selectorIndex]]
         love.graphics.draw(sprites['Selector'], prop.pos.x, 130, 0, 1, 1, sprites['Selector']:getWidth() / 2, sprites['Selector']:getHeight())
-        local propDescriptionText = love.graphics.newText(infoFont, {COLOR_YELLOW, prop.description})
+        local propDescriptionText = love.graphics.newText(uiFontFor(infoFont), {COLOR_YELLOW, L(prop.descKey)})
         love.graphics.draw(propDescriptionText, 25, 195)
     end
     push:finish()
@@ -551,16 +559,27 @@ function game:draw()
     love.graphics.draw(backgrounds[levels[player.realLevelStr].type], 0, 40)
 
     -- Draw UI texts
-    local moneyText = love.graphics.newText(gameFont, {COLOR_DEEP_ORANGE, 'Money', COLOR_GREEN, ' $' .. player.money4View})
+    if LANG == 'zh' then
+        local moneyText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_money'), COLOR_GREEN, ' $' .. player.money4View})
+        love.graphics.draw(moneyText, 5, 2)
+        local goalText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_goal'), COLOR_GREEN, ' $' .. player.goal})
+        love.graphics.draw(goalText, 5, 16)
+        local timeText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_time'), COLOR_ORANGE, tointeger(self.timer)})
+        love.graphics.draw(timeText, 246, 2)
+        local levelText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_level'), COLOR_ORANGE, player.level})
+        love.graphics.draw(levelText, 246, 16)
+    else
+    local moneyText = love.graphics.newText(uiFontFor(gameFont), {COLOR_DEEP_ORANGE, L('hud_money'), COLOR_GREEN, ' $' .. player.money4View})
     love.graphics.draw(moneyText, 5, 5)
-    local goalText = love.graphics.newText(gameFont, {COLOR_DEEP_ORANGE, 'Goal', COLOR_GREEN, ' $' .. player.goal})
+    local goalText = love.graphics.newText(uiFontFor(gameFont), {COLOR_DEEP_ORANGE, L('hud_goal'), COLOR_GREEN, ' $' .. player.goal})
     love.graphics.draw(goalText, 11, 15)
-    local timeText = love.graphics.newText(gameFont, {COLOR_DEEP_ORANGE, 'Time: ', COLOR_ORANGE, tointeger(self.timer)})
+    local timeText = love.graphics.newText(uiFontFor(gameFont), {COLOR_DEEP_ORANGE, L('hud_time'), COLOR_ORANGE, tointeger(self.timer)})
     love.graphics.draw(timeText, 260, 15)
-    local levelText = love.graphics.newText(gameFont, {COLOR_DEEP_ORANGE, 'Level: ', COLOR_ORANGE, player.level})
+    local levelText = love.graphics.newText(uiFontFor(gameFont), {COLOR_DEEP_ORANGE, L('hud_level'), COLOR_ORANGE, player.level})
     love.graphics.draw(levelText, 250, 25)
+    end
     if player:reachGoal() then
-        local reachGoalTipText = love.graphics.newText(gameFont, {COLOR_ORANGE, 'Press Select to Skip'})
+        local reachGoalTipText = love.graphics.newText(uiFontFor(gameFont), {COLOR_ORANGE, L('hud_skip')})
         love.graphics.draw(reachGoalTipText, 200, 5)
     end
     if self.isShowBonus then
@@ -592,7 +611,7 @@ end
 
 function gameOver:enter()
     -- Init game over text
-    self.gameOverTextContent = "You didn't reach the goal!"
+    self.gameOverTextContent = L('over')
 end 
 
 function gameOver:keypressed(key)
@@ -633,7 +652,7 @@ function gameOver:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
 
     -- Draw gameOver text
-    local gameOverText = love.graphics.newText(uiFont, {COLOR_YELLOW, self.gameOverTextContent})
+    local gameOverText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, self.gameOverTextContent})
     love.graphics.draw(gameOverText, 50, 130)
     push:finish()
 end 

@@ -1,3 +1,5 @@
+LANG = 'en'    -- 'en' English / 'zh' Chinese
+
 VIRTUAL_WIDTH = 320
 VIRTUAL_HEIGHT = 240
 

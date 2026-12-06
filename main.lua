@@ -1,3 +1,4 @@
+require 'lang'
 Gamestate = require 'hump.gamestate'
 Class = require 'hump.class'
 vector = require 'hump.vector'
@@ -43,6 +44,12 @@ function love.load()
     uiFont = love.graphics.newFont('fonts/Kurland.ttf', 20)
     uiFontMini = love.graphics.newFont('fonts/Kurland.ttf', 10)
     gameFont = love.graphics.newFont('fonts/visitor1.ttf', 10)
+    -- Chinese pixel font (Ark Pixel, SIL OFL 1.1), only loaded when needed
+    zhFont = nil
+    if LANG == 'zh' then
+        zhFont = love.graphics.newFont('fonts/ark12.ttf', 12)
+        if zhFont.setFilter then zhFont:setFilter('nearest', 'nearest') end
+    end
     gameFontBig = love.graphics.newFont('fonts/Kurland.ttf', 16)
     love.graphics.setFont(infoFont)
 
