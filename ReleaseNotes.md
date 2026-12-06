@@ -1,5 +1,11 @@
 # Release Notes
 
+## v1.2.0
+
+- Choose English or Simplified Chinese from **Language** on the main menu. The game remembers your choice between sessions.
+- Added Chinese text throughout the game, including goals, high scores, shop dialogue and controller prompts.
+- Adjusted Chinese font sizes and spacing so the HUD and three-line shop descriptions fit the 320×240 game screen.
+
 2024/12/30 v1.0.0:
 
 - Added support for game controllers.

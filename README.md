@@ -29,13 +29,13 @@ To add a language, add its ID to `i18n.languages`, supply its native name and st
 
 ## Screenshots
 
-![menu](./pictures/screenshots_01_main_menu.png)
-
-![first goal](./pictures/screenshots_02_first_goal.png)
-
-![level01](./pictures/screenshots_03_level01.png)
-
-![shop](./pictures/screenshots_04_shop.png)
+| Screen | English | 简体中文 |
+| --- | --- | --- |
+| Main menu | ![Main menu in English](./pictures/screenshots_01_main_menu.png) | ![Main menu in Simplified Chinese](./pictures/main_menu_zh.png) |
+| Language selection | ![Language selection in English](./pictures/language_en.png) | ![Language selection in Simplified Chinese](./pictures/language_zh.png) |
+| First goal | ![First goal in English](./pictures/screenshots_02_first_goal.png) | ![First goal in Simplified Chinese](./pictures/first_goal_zh.png) |
+| Gameplay | ![Gameplay in English](./pictures/screenshots_03_level01.png) | ![Gameplay in Simplified Chinese](./pictures/level01_zh.png) |
+| Shop | ![Shop in English](./pictures/screenshots_04_shop.png) | ![Shop in Simplified Chinese](./pictures/shop_zh.png) |
 
 ## Photos
 
