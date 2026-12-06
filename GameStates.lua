@@ -566,12 +566,14 @@ function game:draw()
     local levelText = love.graphics.newText(i18n.fonts.hud, {COLOR_DEEP_ORANGE, L('hud_level'), COLOR_ORANGE, player.level})
     love.graphics.draw(moneyText, 5, 5)
     love.graphics.draw(goalText, i18n.current == 'zh' and 5 or 11, 15)
-    love.graphics.draw(timeText, 260, 15)
-    love.graphics.draw(levelText, i18n.current == 'zh' and 260 or 250, 25)
+    local rightHudTop = 2
+    local rowHeight = 10
+    love.graphics.draw(timeText, 260, rightHudTop + rowHeight)
+    love.graphics.draw(levelText, i18n.current == 'zh' and 260 or 250, rightHudTop + 2 * rowHeight)
     if player:reachGoal() then
         local reachGoalTipText = love.graphics.newText(i18n.fonts.hud, {COLOR_ORANGE, controlText('hud_skip')})
-        local tipX = i18n.current == 'zh' and VIRTUAL_WIDTH - 8 - reachGoalTipText:getWidth() or 200
-        love.graphics.draw(reachGoalTipText, tipX, 5)
+        local tipX = VIRTUAL_WIDTH - 8 - reachGoalTipText:getWidth()
+        love.graphics.draw(reachGoalTipText, tipX, rightHudTop)
     end
     if self.isShowBonus then
         local bonusText = love.graphics.newText(gameFontBig, {COLOR_GREEN, '$' .. player.currentBonus})

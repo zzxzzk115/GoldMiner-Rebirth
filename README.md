@@ -12,7 +12,7 @@ Open **Language** on the main menu and choose **English** or **简体中文**. U
 
 The selection takes effect immediately and is saved in `language.txt` in LÖVE's save directory. High scores stay in `savedata.txt`. On the first run, or if the saved preference is unreadable or unsupported, the game uses `LANG` in `conf.lua` (English by default).
 
-On the 320×240 canvas, Chinese titles use a 16px [Chill Bitmap](https://github.com/Warren2060/ChillBitmap) fallback for Kurland. The HUD uses 10px [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font), and the shop dialogue and descriptions use 12px [Ark Pixel](https://github.com/TakWolf/ark-pixel-font) with 13px line spacing. Menu credits and shop prices use the original fonts.
+On the 320×240 canvas, Chinese titles use a 16px [Chill Bitmap](https://github.com/Warren2060/ChillBitmap) fallback for Kurland. The HUD uses 10px monospaced [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font). Shop dialogue and descriptions use its 12px proportional face with 13px line spacing. Menu credits and shop prices use the original fonts.
 The bundled Chinese fonts are subsets. When adding Chinese text, check its glyphs in the font for that screen. The upstream licenses are included in `fonts/`.
 To add a language, add its ID to `i18n.languages`, supply its native name and strings in `lang.lua`, and provide fonts that cover its script. Multi-line text is wrapped manually with `\n`.
 
