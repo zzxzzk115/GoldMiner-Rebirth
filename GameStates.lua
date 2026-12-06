@@ -11,7 +11,8 @@ game = {}
 gameOver = {}
 
 local start = 0
-local highScore = 1
+local language = 1
+local highScore = 2
 
 function menu:init()
     self.arrowPos = {
@@ -20,11 +21,15 @@ function menu:init()
     }
     self.startPos = {
         x = 5,
-        y = 152
+        y = 148
+    }
+    self.languagePos = {
+        x = 5,
+        y = 170
     }
     self.highScorePos = {
         x = 5,
-        y = 172
+        y = 192
     }
     -- Init persistentData
     persistentData = {}
@@ -43,13 +48,29 @@ function menu:enter()
     self.arrowState = start
 end 
 
+function menu:toggleLanguage()
+    if LANG == 'zh' then
+        LANG = 'en'
+    else
+        LANG = 'zh'
+    end
+    if LANG == 'zh' and not zhFont then
+        zhFont = love.graphics.newFont('fonts/ark12.ttf', 12)
+        if zhFont.setFilter then zhFont:setFilter('nearest', 'nearest') end
+    end
+end
+
 function menu:keypressed(key)
     if key == 'up' then self.arrowState = math.max(start, self.arrowState - 1)
     elseif key == 'down' then self.arrowState = math.min(self.arrowState + 1, highScore)
+    elseif key == 'left' or key == 'right' then
+        if self.arrowState == language then self:toggleLanguage() end
     elseif key == 'return' or key == 'enter' or key == 'j' or key == 'k' then
         if self.arrowState == start then
             -- Start game
             Gamestate.switch(showNextGoal)
+        elseif self.arrowState == language then
+            self:toggleLanguage()
         elseif self.arrowState == highScore then
             -- Show high score
             Gamestate.switch(showHighScore)
@@ -77,6 +98,8 @@ function menu:update()
     -- Update arrow state
     if self.arrowState == start then
         self.arrowPos = self.startPos
+    elseif self.arrowState == language then
+        self.arrowPos = self.languagePos
     elseif self.arrowState == highScore then
         self.arrowPos = self.highScorePos
     end
@@ -89,10 +112,12 @@ function menu:draw()
 
     -- Draw menu text
     local startGameText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('menu_start')})
+    local languageText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('menu_lang'), COLOR_GREEN, L('lang_name')})
     local highScoreText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, L('menu_score')})
-    local devInfoText = love.graphics.newText(uiFontFor(infoFont), {COLOR_YELLOW, 'Made with LÖVE. Developed by Lazy_V.'})
-    love.graphics.draw(startGameText, 30, 150)
-    love.graphics.draw(highScoreText, 30, 170)
+    local devInfoText = love.graphics.newText(infoFont, {COLOR_YELLOW, 'Made with LÖVE. Developed by Lazy_V.'})
+    love.graphics.draw(startGameText, 30, 146)
+    love.graphics.draw(languageText, 30, 168)
+    love.graphics.draw(highScoreText, 30, 190)
     love.graphics.draw(devInfoText, 75, 225)
 
     -- Draw arrow
@@ -191,16 +216,8 @@ function showNextGoal:draw()
     love.graphics.draw(sprites['Panel'], VIRTUAL_WIDTH / 2 - sprites['Panel']:getWidth() / 2, 80)
 
     -- Draw next goal text
-    local nextGoalText = love.graphics.newText(titleFontFor(uiFont), {COLOR_YELLOW, self.goalTextContent, COLOR_GREEN, L('goal_sep') .. '$' .. player.goal})
-    if LANG == 'zh' then
-        love.graphics.push()
-        love.graphics.translate(math.floor((VIRTUAL_WIDTH - nextGoalText:getWidth() * 2) / 2), 92)
-        love.graphics.scale(2, 2)
-        love.graphics.draw(nextGoalText, 0, 0)
-        love.graphics.pop()
-    else
-        love.graphics.draw(nextGoalText, 70, 100)
-    end
+    local nextGoalText = love.graphics.newText(uiFontFor(uiFont), {COLOR_YELLOW, self.goalTextContent, COLOR_GREEN, L('goal_sep') .. '$' .. player.goal})
+    love.graphics.draw(nextGoalText, 70, 100)
     push:finish()
 end
 
@@ -410,8 +427,9 @@ function shop:draw()
     -- Draw shop items
     for itemIndex, item in ipairs(self.items) do 
         love.graphics.draw(sprites[item], propsConfig[item].pos.x, propsConfig[item].pos.y, 0, 1, 1, sprites[item]:getWidth() / 2, sprites[item]:getHeight())
-        local itemPriceText = love.graphics.newText(uiFontFor(gameFont), {COLOR_GREEN, '$' .. propsConfig[item].price})
-        love.graphics.draw(itemPriceText, tointeger(propsConfig[item].pos.x - sprites[item]:getWidth() / 2), propsConfig[item].pos.y + 3)
+        -- Prices stay in the original 10px font: they are digits anyway
+        local itemPriceText = love.graphics.newText(gameFont, {COLOR_GREEN, '$' .. propsConfig[item].price})
+        love.graphics.draw(itemPriceText, tointeger(propsConfig[item].pos.x - itemPriceText:getWidth() / 2), propsConfig[item].pos.y + 3)
     end
 
     -- Draw selector and description
@@ -419,7 +437,7 @@ function shop:draw()
         local prop = propsConfig[self.selectorInfo[self.selectorIndex]]
         love.graphics.draw(sprites['Selector'], prop.pos.x, 130, 0, 1, 1, sprites['Selector']:getWidth() / 2, sprites['Selector']:getHeight())
         local propDescriptionText = love.graphics.newText(uiFontFor(infoFont), {COLOR_YELLOW, L(prop.descKey)})
-        love.graphics.draw(propDescriptionText, 25, 195)
+        love.graphics.draw(propDescriptionText, 25, LANG == 'zh' and 197 or 195)
     end
     push:finish()
 end
@@ -561,13 +579,13 @@ function game:draw()
     -- Draw UI texts
     if LANG == 'zh' then
         local moneyText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_money'), COLOR_GREEN, ' $' .. player.money4View})
-        love.graphics.draw(moneyText, 5, 2)
+        love.graphics.draw(moneyText, 5, 0)
         local goalText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_goal'), COLOR_GREEN, ' $' .. player.goal})
-        love.graphics.draw(goalText, 5, 16)
+        love.graphics.draw(goalText, 5, 14)
         local timeText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_time'), COLOR_ORANGE, tointeger(self.timer)})
-        love.graphics.draw(timeText, 246, 2)
+        love.graphics.draw(timeText, 246, 0)
         local levelText = love.graphics.newText(zhFont, {COLOR_DEEP_ORANGE, L('hud_level'), COLOR_ORANGE, player.level})
-        love.graphics.draw(levelText, 246, 16)
+        love.graphics.draw(levelText, 246, 14)
     else
     local moneyText = love.graphics.newText(uiFontFor(gameFont), {COLOR_DEEP_ORANGE, L('hud_money'), COLOR_GREEN, ' $' .. player.money4View})
     love.graphics.draw(moneyText, 5, 5)
@@ -580,7 +598,11 @@ function game:draw()
     end
     if player:reachGoal() then
         local reachGoalTipText = love.graphics.newText(uiFontFor(gameFont), {COLOR_ORANGE, L('hud_skip')})
-        love.graphics.draw(reachGoalTipText, 200, 5)
+        if LANG == 'zh' then
+            love.graphics.draw(reachGoalTipText, math.floor((VIRTUAL_WIDTH - reachGoalTipText:getWidth()) / 2), 26)
+        else
+            love.graphics.draw(reachGoalTipText, 200, 5)
+        end
     end
     if self.isShowBonus then
         local bonusText = love.graphics.newText(gameFontBig, {COLOR_GREEN, '$' .. player.currentBonus})

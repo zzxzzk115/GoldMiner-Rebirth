@@ -5,6 +5,8 @@ local STR = {
     en = {
         menu_start = 'Start Game',
         menu_score = 'High Score',
+        menu_lang = 'Language: ',
+        lang_name = 'English',
         hs_title = 'High Score:',
         hs_new = 'New High Score:',
         hs_at_level = ' at Level',
@@ -32,6 +34,8 @@ local STR = {
     zh = {
         menu_start = '开始游戏',
         menu_score = '最高分',
+        menu_lang = '语言：',
+        lang_name = '中文',
         hs_title = '最高分：',
         hs_new = '新的最高分：',
         hs_at_level = '　第',
@@ -50,11 +54,11 @@ local STR = {
         hud_time = '时间 ',
         hud_level = '关卡 ',
         hud_skip = '按 Select 跳过',
-        desc_Dynamite = '炸弹\n钩住东西时按上键引爆\n钩爪立刻空手收回',
-        desc_StrengthDrink = '力量饮料\n下一关收绳速度更快\n只持续一关',
-        desc_LuckyClover = '四叶草\n下一关袋子更容易\n开出好东西',
-        desc_RockCollectorsBook = '石头书\n下一关石头价值 ×3\n只持续一关',
-        desc_GemPolish = '钻石抛光\n下一关宝石和钻石\n价值更高',
+        desc_Dynamite = '炸弹\n钩住东西时按上键引爆',
+        desc_StrengthDrink = '力量饮料\n下一关收绳更快（一关）',
+        desc_LuckyClover = '四叶草\n下一关袋子更值钱（一关）',
+        desc_RockCollectorsBook = '石头书\n下一关石头价值 ×3（一关）',
+        desc_GemPolish = '钻石抛光\n下一关钻石更值钱（一关）',
     },
 }
 
