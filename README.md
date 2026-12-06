@@ -31,7 +31,9 @@ To add a language, add its ID to `i18n.languages`, supply its native name and st
 
 Run the same native build on both devices and connect them to the same local network. In **LAN Co-op**, one player selects **Create Room**. The other selects **Find Rooms** and confirms the host's address in the list. The round starts as soon as the second miner joins. If broadcast discovery is blocked, select **Join by IP** and enter the host's local IPv4 address. Discovery uses UDP 38450 and gameplay uses UDP 38451. The host runs the game for both players.
 
-Each player controls one hook with the usual drop and dynamite buttons. The star marks your miner. Both players contribute to one cash total and one target. After reaching it, either player can finish early with Space or Select. The host confirms the next level or retries after a loss. Co-op proceeds directly from one mine to the next. Escape or the controller's Start button leaves an active round.
+Select **Miner Outfit** before creating or joining a room. Pick a shirt and trouser colour independently with Left/Right. Both devices see the outfit, and the game remembers it locally. The crown marks the host and the star marks your miner.
+
+Each player controls one hook with the usual drop and dynamite buttons. P1 has an amber rope and claw, and P2 has a blue rope and claw. The matching swatch and each player's dynamite stock sit beside their number. The finish-early control appears in the centre of the header. A strength pickup floats up over the miner who collected it. Both players contribute to one cash total and one target. After reaching it, either player can finish early with Space or Select. The host confirms the next level or retries after a loss. Co-op proceeds directly from one mine to the next. Escape or the controller's Start button leaves an active round.
 
 ## Screenshots
 

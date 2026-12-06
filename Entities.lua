@@ -62,7 +62,11 @@ entityConfig = {
                 miner:addDynamite()
             else
                 miner.strength = math.min(6, miner.strength * 1.5 + 1)
-                if miner == player then game.isShowStrength = true end
+                if miner == player then
+                    game.isShowStrength = true
+                else
+                    miner.strengthNotice = miner.strengthNoticeDuration
+                end
             end
         end,
     },
@@ -117,6 +121,7 @@ entityConfig = {
 }
 
 Player = Class{}
+Player.strengthNoticeDuration = 1.65
 
 function Player:init()
     self.level = 1
@@ -159,6 +164,8 @@ function Player:tryUseDynamite(activeHook)
         end
 
         -- Set FX active
+        hook.explosiveFX.followEntity = hook.grabedEntity
+        hook.explosiveFX.pos = hook.grabedEntity.pos
         hook.explosiveFX.isActive = true
 
         -- Destroy grabed entity

@@ -99,7 +99,9 @@ function love.load()
         ['DialogueBubble'] = love.graphics.newImage('images/ui_dialogue_bubble.png'),
         ['Title'] = love.graphics.newImage('images/text_goldminer.png'),
         ['Selector'] = love.graphics.newImage('images/ui_selector.png'),
+        ['HostCrown'] = love.graphics.newImage('images/ui_host_crown.png'),
         ['DynamiteUI'] = love.graphics.newImage('images/ui_dynamite.png'),
+        ['StrengthBurst'] = love.graphics.newImage('images/fx_strength_burst.png'),
         ['Strength!'] = love.graphics.newImage('images/text_strength.png'),
         -- Shop
         ['Table'] = love.graphics.newImage('images/shop_table.png'),
@@ -112,6 +114,7 @@ function love.load()
 
     -- Init player's sheet and animations.
     playerSheet = love.graphics.newImage('images/miner_sheet.png')
+    playerSheet:setFilter('nearest', 'nearest')
     playerQuads = generateQuads(playerSheet, PLAYER_WIDTH, PLAYER_HEIGHT)
     playerIdleAnimation = Animation {
         frames = {1},

@@ -1,6 +1,7 @@
 local Round = require 'coop.round'
+local Outfit = require 'coop.outfit'
 local protocol = {}
-local header, miner, object = '<I4I4BBI4B', '<I4BBi2i2i2BBB', '<i2i2BBBB'
+local header, miner, object = '<I4I4BBI4B', '<I4BBi2i2i2BBBi2i2BBI4', '<i2i2BBBB'
 local headerSize = love.data.getPackedSize(header)
 local minerSize = love.data.getPackedSize(miner)
 local objectSize = love.data.getPackedSize(object)
@@ -13,7 +14,8 @@ function protocol.encode(v)
     local chunks = {'S', love.data.pack('string', header, v.serial, v.level, v.variant, v.phase, v.goal, v.time)}
     for _, p in ipairs(v.miners) do
         chunks[#chunks + 1] = love.data.pack('string', miner, p.money, p.dynamite, p.frame,
-            scaled(p.angle, 100), scaled(p.x, 8), scaled(p.y, 8), p.claw, p.moving and 1 or 0, p.blast and 1 or 0)
+            scaled(p.angle, 100), scaled(p.x, 8), scaled(p.y, 8), p.claw, p.moving and 1 or 0, p.blast and p.blastFrame or 0,
+            scaled(p.blastX, 8), scaled(p.blastY, 8), p.outfit, scaled(p.strengthLife, 255), p.bonus)
     end
     for _, o in ipairs(v.objects) do
         chunks[#chunks + 1] = love.data.pack('string', object, scaled(o.x, 8), scaled(o.y, 8),
@@ -31,10 +33,13 @@ function protocol.decode(data)
     local v = {serial = serial, level = level, variant = variant, phase = phase,
         goal = goal, time = time, miners = {}, objects = {}}
     for i = 1, 2 do
-        local money, dynamite, frame, angle, x, y, claw, moving, blast, nextPos = love.data.unpack(miner, data, pos)
+        local money, dynamite, frame, angle, x, y, claw, moving, blastFrame, blastX, blastY, outfit, strength, bonus, nextPos = love.data.unpack(miner, data, pos)
+        if not Outfit.unpack(outfit) or blastFrame > #explosiveFXQuads then return end
         if frame < 1 or frame > #playerQuads or claw < 1 or claw > #hookQuads or math.abs(angle) > 9000 then return end
         v.miners[i] = {money = money, dynamite = dynamite, frame = frame, angle = angle / 100,
-            x = x / 8, y = y / 8, claw = claw, moving = moving == 1, blast = blast == 1}
+            x = x / 8, y = y / 8, claw = claw, moving = moving == 1, blast = blastFrame > 0,
+            blastFrame = blastFrame, blastX = blastX / 8, blastY = blastY / 8,
+            outfit = outfit, strengthLife = strength / 255, bonus = bonus}
         pos = nextPos
     end
     for i, e in ipairs(board.entities) do

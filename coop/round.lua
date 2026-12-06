@@ -2,11 +2,13 @@
 local Round = {}
 Round.__index = Round
 local i18n = require 'lang'
+local Outfit = require 'coop.outfit'
+local Gear = require 'coop.gear'
 local origin = {90, 225}
-local colors = {{1, .85, .18}, {.35, .9, 1}}
+local noticeX = {68, 194}
 
-function Round.new()
-    return setmetatable({serial = 0}, Round)
+function Round.new(hostOutfit, guestOutfit)
+    return setmetatable({serial = 0, outfits = {hostOutfit, guestOutfit}}, Round)
 end
 
 function Round:start(advance)
@@ -25,6 +27,7 @@ function Round:start(advance)
     for i, miner in ipairs(self.miners) do
         miner:reset()
         miner.isUsingDynamite = false
+        miner.strengthNotice = 0
         miner.currentAnimation = playerIdleAnimation
         self.hooks[i] = Hook(miner, origin[i])
         if i == 2 then
@@ -64,6 +67,12 @@ function Round:update(dt)
     for i, miner in ipairs(self.miners) do
         miner:update(dt)
         self.hooks[i]:update(dt)
+        if miner.strengthNotice > 0 then
+            miner.strengthNotice = math.max(0, miner.strengthNotice - dt)
+            if not miner.isUsingDynamite and not self.hooks[i].isGrabing then
+                miner.currentAnimation = miner.strengthNotice > 0 and playerStrengthenAnimation or playerIdleAnimation
+            end
+        end
     end
     for _, entity in ipairs(self.entities) do entity:update(dt, self.hooks, self.entities) end
     self.time = math.max(0, self.time - dt)
@@ -77,7 +86,10 @@ function Round:view()
         local p = self.miners[i]
         v.miners[i] = {money = p.money, dynamite = p.dynamiteCount, frame = p.currentAnimation:getCurrentFrame(),
             angle = h.angle, x = h.destPos.x, y = h.destPos.y, claw = h.currentAnimation:getCurrentFrame(),
-            moving = h.isGrabing or h.isBacking, blast = h.explosiveFX.isActive}
+            moving = h.isGrabing or h.isBacking, blast = h.explosiveFX.isActive,
+            blastFrame = h.explosiveFX.animation:getCurrentFrame(), blastX = h.explosiveFX.pos.x, blastY = h.explosiveFX.pos.y,
+            outfit = self.outfits[i], strengthLife = p.strengthNotice / p.strengthNoticeDuration,
+            bonus = h.isShowBonus and p.currentBonus or 0}
     end
     for i, e in ipairs(self.entities) do
         local owner = 0
@@ -107,13 +119,6 @@ local function drawObject(kind, o, miners)
     end
 end
 
-local function label(font, text, x, y, color)
-    love.graphics.setColor(color)
-    love.graphics.setFont(font)
-    love.graphics.print(text, x, y)
-    love.graphics.setColor(1, 1, 1)
-end
-
 -- The original header has one mine entrance. Repeat it behind each miner.
 local entrance, plainTop
 local function drawTop()
@@ -125,7 +130,74 @@ local function drawTop()
     end
     love.graphics.draw(top)
     love.graphics.draw(top, plainTop, 128, 0, 0, 72, 1)
-    for _, x in ipairs(origin) do love.graphics.draw(top, entrance, x - 32, 0) end
+    for _, x in ipairs(origin) do love.graphics.draw(top, entrance, x - 12, 0, 0, .5, 1) end
+end
+
+local function drawStat(key, value, color, x, y, width)
+    local name = i18n.text(key)
+    local font = i18n.coopHud
+    local scale = math.min(1, width / font:getWidth(name .. value))
+    love.graphics.print({COLOR_DEEP_ORANGE, name, color, value}, x, y, 0, scale, 1)
+end
+
+local function drawMinerTag(p, slot, localSlot, x, y)
+    Gear.drawSwatch(slot, x, y + 2)
+    x = x + 7
+    if slot == 1 then
+        love.graphics.draw(sprites.HostCrown, x, y + 1)
+        x = x + sprites.HostCrown:getWidth() + 1
+    end
+    local name = 'P' .. slot .. (localSlot == slot and '*' or '')
+    love.graphics.print({COLOR_BLACK, name}, x, y)
+    if p.dynamite > 0 then
+        x = x + i18n.coopHud:getWidth(name) + 2
+        love.graphics.draw(sprites.DynamiteUI, x, y)
+        love.graphics.print({COLOR_BLACK, tostring(p.dynamite)}, x + sprites.DynamiteUI:getWidth() + 1, y)
+    end
+end
+
+local function drawPickup(p, slot)
+    local x = noticeX[slot]
+    if p.strengthLife > 0 then
+        -- The full 64x25 burst rises from the miner's face to the top edge.
+        local y = math.floor(14 * p.strengthLife + .5)
+        local alpha = math.min(1, p.strengthLife * 4)
+        love.graphics.setColor(1, 1, 1, alpha)
+        if i18n.current == 'en' then
+            love.graphics.draw(sprites['Strength!'], x, y)
+        else
+            love.graphics.draw(sprites.StrengthBurst, x, y)
+            love.graphics.setColor(.14, .34, .045, alpha)
+            love.graphics.printf(i18n.text('hud_strength'), x, y + 7, 64, 'center')
+        end
+        love.graphics.setColor(1, 1, 1)
+    elseif p.bonus > 0 then
+        love.graphics.printf({COLOR_GREEN, '+$' .. p.bonus}, x, 3, 64, 'center')
+    end
+end
+
+local function drawHud(v, slot, total)
+    -- The two 64px gaps belong to the miners and their floating pickup art.
+    -- Restore the three text columns after all ropes, hooks and explosions.
+    local top = backgrounds.LevelCommonTop
+    love.graphics.draw(top, plainTop, 2, 0, 0, 66, 1)
+    love.graphics.draw(top, plainTop, 132, 0, 0, 62, 1)
+    love.graphics.draw(top, plainTop, 258, 0, 0, 60, 1)
+    love.graphics.setFont(i18n.coopHud)
+    drawStat('hud_money', ' $' .. total, COLOR_GREEN, 3, 1, 64)
+    drawStat('hud_goal', ' $' .. v.goal, COLOR_GREEN, 3, 12, 64)
+    drawStat('hud_time', tostring(v.time), COLOR_ORANGE, 260, 1, 57)
+    drawStat('hud_level', tostring(v.level), COLOR_ORANGE, 260, 12, 57)
+    for i, p in ipairs(v.miners) do
+        drawMinerTag(p, i, slot, i == 1 and 3 or 260, 24)
+        if v.phase == 0 then drawPickup(p, i) end
+    end
+    if v.phase == 0 and total >= v.goal then
+        local hint = i18n.text(gamepad.active and 'coop_skip_pad' or 'coop_skip_key')
+        local first, second = hint:match('(.-)\n(.+)')
+        love.graphics.printf({COLOR_ORANGE, first}, 132, 3, 62, 'center')
+        love.graphics.printf({COLOR_ORANGE, second}, 132, 15, 62, 'center')
+    end
 end
 
 function Round.draw(v, slot)
@@ -134,44 +206,24 @@ function Round.draw(v, slot)
     drawTop()
     love.graphics.draw(backgrounds[board.type], 0, 40)
     for i, o in ipairs(v.objects) do drawObject(board.entities[i].type, o, v.miners) end
+    for i, p in ipairs(v.miners) do Gear.drawRope(i, origin[i], 30, p.x, p.y) end
     for i, p in ipairs(v.miners) do
         local x = origin[i]
-        love.graphics.setColor(colors[i])
-        love.graphics.line(x, 30, p.x, p.y)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(playerSheet, playerQuads[p.frame], x + 7, 39, 0, 1, 1, PLAYER_WIDTH / 2, PLAYER_HEIGHT)
-        love.graphics.draw(hookSheet, hookQuads[p.claw], p.x, p.y, math.rad(p.angle), 1, 1, HOOK_WIDTH / 2, 0)
-        if p.blast then love.graphics.draw(explosiveFXSheet, explosiveFXQuads[2], p.x, p.y, 0, 1, 1, 32, 32) end
-        label(gameFont, 'P' .. i .. (i == slot and '*' or ''), x - 49, 24, COLOR_BLACK)
+        love.graphics.draw(Outfit.sheet(p.outfit), playerQuads[p.frame], x + 7, 39, 0, 1, 1, PLAYER_WIDTH / 2, PLAYER_HEIGHT)
+        Gear.drawHook(i, p)
+        if p.blast then love.graphics.draw(explosiveFXSheet, explosiveFXQuads[p.blastFrame], p.blastX, p.blastY, math.rad(p.angle), 1, 1,
+            EXPLOSIVE_FX_WIDTH / 2, EXPLOSIVE_FX_HEIGHT / 2) end
     end
-    local hud = i18n.fonts.hud
     local total = v.miners[1].money + v.miners[2].money
-    label(hud, L('hud_money') .. ' $' .. total, 3, 2, COLOR_BLACK)
-    label(hud, L('hud_goal') .. ' $' .. v.goal, 3, 13, COLOR_BLACK)
-    label(hud, L('hud_time') .. v.time, 262, 2, COLOR_BLACK)
-    label(hud, L('hud_level') .. v.level, 262, 13, COLOR_BLACK)
-    if v.miners[slot].dynamite > 0 then
-        love.graphics.draw(sprites.DynamiteUI, 139, 16)
-        label(gameFont, 'x' .. v.miners[slot].dynamite, 146, 15, COLOR_BLACK)
-    end
-    if v.phase == 0 and total >= v.goal then
-        local hint = L(gamepad.active and 'hud_skip_pad' or 'hud_skip_key')
-        local width = hud:getWidth(hint)
-        local x = math.floor((VIRTUAL_WIDTH - width) / 2)
-        love.graphics.setColor(.13, .08, .035, .9)
-        love.graphics.rectangle('fill', x - 4, 222, width + 8, 16)
-        label(hud, hint, x, 223, COLOR_YELLOW)
-    elseif v.phase ~= 0 then
-        love.graphics.setColor(.08, .055, .02, .93)
-        love.graphics.rectangle('fill', 4, 78, 312, 84)
-        love.graphics.setColor(1, .85, .18)
+    drawHud(v, slot, total)
+    if v.phase ~= 0 then
+        love.graphics.draw(sprites.Panel, (VIRTUAL_WIDTH - sprites.Panel:getWidth()) / 2, 60)
         love.graphics.setFont(uiFont)
-        love.graphics.printf(L(v.phase == 1 and 'coop_won' or 'coop_lost'), 6, 82, 308, 'center')
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf('$' .. total .. ' / $' .. v.goal, 6, 105, 308, 'center')
+        love.graphics.printf({COLOR_YELLOW, L(v.phase == 1 and 'coop_won' or 'coop_lost')}, 34, 69, 252, 'center')
+        love.graphics.printf({COLOR_GREEN, '$' .. total .. ' / $' .. v.goal}, 34, 99, 252, 'center')
         local key = slot == 2 and 'coop_wait_host' or (v.phase == 1 and 'coop_next' or 'coop_retry')
-        love.graphics.setFont(i18n.fonts.dialogue)
-        love.graphics.printf(L(key), 6, 139, 308, 'center')
+        love.graphics.setFont(i18n.coopBody)
+        love.graphics.printf({COLOR_YELLOW, L(key)}, 34, 144, 252, 'center')
     end
 end
 

@@ -1,19 +1,20 @@
 local Round = require 'coop.round'
 local protocol = require 'coop.protocol'
+local Outfit = require 'coop.outfit'
 local Network = {}
 Network.__index = Network
 
 local discoveryPort, gamePort = 38450, 38451
-local query, offer = 'GoldMinerLAN/1 find', 'GoldMinerLAN/1 room'
-local version = 0x474D0001
+local query, offer = 'GoldMinerLAN/2 find', 'GoldMinerLAN/2 room'
+local version = 0x474D0200
 local commands = {drop = 'D', blast = 'B', finish = 'F'}
 local actions = {D = 'drop', B = 'blast', F = 'finish'}
 
-function Network.new()
+function Network.new(outfit)
     local okSocket, socket = pcall(require, 'socket')
     local okEnet, enet = pcall(require, 'enet')
     if not okSocket or not okEnet then return nil, 'coop_unavailable' end
-    return setmetatable({socket = socket, enet = enet, rooms = {}, clock = 0, nextQuery = 0}, Network)
+    return setmetatable({outfit = outfit, socket = socket, enet = enet, rooms = {}, clock = 0, nextQuery = 0}, Network)
 end
 
 function Network:close()
@@ -59,7 +60,7 @@ function Network:join(ip)
     self.slot = 2
     self.transport = self.enet.host_create(nil, 1, 1)
     if not self.transport then return nil, 'coop_connect_error' end
-    self.peer = self.transport:connect(ip .. ':' .. gamePort, 1, version)
+    self.peer = self.transport:connect(ip .. ':' .. gamePort, 1, version + self.outfit)
     if not self.peer then return nil, 'coop_connect_error' end
     self.peer:timeout(16, 2000, 6000)
     return true
@@ -98,12 +99,13 @@ end
 function Network:event(e)
     if e.type == 'connect' then
         if self.slot == 1 then
-            if self.peer or e.data ~= version then
+            local guestOutfit = e.data - version
+            if self.peer or not Outfit.unpack(guestOutfit) then
                 e.peer:disconnect_now(1)
             else
                 self.peer = e.peer
                 self.peer:timeout(16, 2000, 6000)
-                self.round = Round.new()
+                self.round = Round.new(self.outfit, guestOutfit)
                 self.round:start(false)
                 self.peer:send(offer)
             end

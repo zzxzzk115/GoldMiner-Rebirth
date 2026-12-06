@@ -4,6 +4,19 @@ local preferenceFile = 'language.txt'
 
 local STR = {
     en = {
+        coop_outfit = 'Miner Outfit',
+        coop_shirt = 'Shirt',
+        coop_pants = 'Trousers',
+        coop_color_hint = 'Left / Right to change colour',
+        coop_save_error = 'Could not save your outfit.',
+        color_original = 'Original',
+        color_blue = 'Blue',
+        color_teal = 'Teal',
+        color_red = 'Red',
+        color_violet = 'Violet',
+        color_cream = 'Cream',
+        coop_skip_pad = 'Finish early\nPress Select',
+        coop_skip_key = 'Finish early\nPress Space',
         menu_coop = 'LAN Co-op',
         coop_create = 'Create Room',
         coop_nearby = 'Find Rooms',
@@ -59,6 +72,19 @@ local STR = {
         desc_GemPolish = 'Gem Polish\nDiamonds are worth 50% more next level.',
     },
     zh = {
+        coop_outfit = '矿工服装',
+        coop_shirt = '上衣',
+        coop_pants = '裤子',
+        coop_color_hint = '按左右键更换颜色',
+        coop_save_error = '无法保存服装配色',
+        color_original = '原色',
+        color_blue = '蓝色',
+        color_teal = '青色',
+        color_red = '红色',
+        color_violet = '紫色',
+        color_cream = '米色',
+        coop_skip_pad = '提前过关\n按 Select 键',
+        coop_skip_key = '提前过关\n按空格键',
         menu_coop = '局域网合作',
         coop_create = '创建房间',
         coop_nearby = '查找房间',
@@ -130,9 +156,11 @@ function i18n.load(title, game, info, defaultLanguage)
     title:setFallbacks(love.graphics.newFont('fonts/han-title-16.ttf', 16))
     local shop = love.graphics.newFont('fonts/han-shop-12.ttf', 12)
     shop:setLineHeight(13 / shop:getHeight())
+    i18n.coopHud = love.graphics.newFont('fonts/han-small-10.ttf', 10)
+    i18n.coopBody = shop
     fontSets.en = {hud = game, dialogue = game, description = info}
     fontSets.zh = {
-        hud = love.graphics.newFont('fonts/han-small-10.ttf', 10),
+        hud = i18n.coopHud,
         dialogue = shop, description = shop
     }
     local saved
